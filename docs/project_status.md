@@ -8,7 +8,7 @@
 | **One-liner** | Local-first movie review app (Poster Journal) covering **4,719 films, 1980–2025**. Live on GitHub Pages; recent work has been a post-audit performance/correctness pass and UI polish. |
 | **TMDB Key** | Local scripts read `.tmdb_key` (gitignored). CI streaming refresh reads the repo secret `TMDB_KEY`. |
 
-> **Note:** The detailed, always-current development log lives in [`CLAUDE.md`](../CLAUDE.md). This file is the higher-level status, backlog, and changelog.
+> **Note:** The detailed, always-current development log lives in [`docs/dev-log.md`](dev-log.md); agent instructions live in [`CLAUDE.md`](../CLAUDE.md). This file is the higher-level status, backlog, and changelog.
 
 ---
 
@@ -71,7 +71,7 @@ Full audit: [`docs/archive/AUDIT-REPORT-2026-06-26.txt`](archive/AUDIT-REPORT-20
 
 ### Process
 - **Duplicate page files drift.** Keeping `index.html` and `index.v34.html` "byte-identical by hand" caused two silent live-page bugs; consolidating to a single `index.html` (and committing the test harness) fixed the class of problem.
-- **Parallel dev logs drift too.** `CLAUDE.md` is now the single canonical development log; this status file links to it instead of duplicating it.
+- **Parallel dev logs drift too.** `docs/dev-log.md` is the single canonical development log; this status file links to it instead of duplicating it.
 
 </details>
 
@@ -154,5 +154,5 @@ Full audit: [`docs/archive/AUDIT-REPORT-2026-06-26.txt`](archive/AUDIT-REPORT-20
 
 - [Usage Guide](../README.md)
 - [Curation Strategy](./curation_strategy.md)
-- [Development Log (CLAUDE.md)](../CLAUDE.md)
+- [Development Log](dev-log.md)
 - [Archive](./archive/) — finished proposals, design briefs, and the June 2026 audit.
