@@ -4,6 +4,24 @@ Standing instructions for AI assistants on this project. Session history is in `
 
 ---
 
+## Working agreement (Cris, 2026-12-09)
+
+Cris wants to be involved for decisions, not for every step.
+
+- **Go ahead, then report:** routine work that is clearly scoped, has one obvious right answer
+  and is easy to undo: stale docs, typos, version and cache-buster bumps, test fixes, bug fixes
+  with a single clear fix. Do it on a branch, run the test harness, then tell Cris in plain
+  English what changed and how it was checked.
+- **Ask first:** anything with trade-offs or product choices (features, design, copy), anything
+  that costs money or touches credentials or user data, and anything hard to undo. Propose in
+  plain English with a recommendation and wait for approval. When unsure which kind, ask.
+- **Going live:** pushing to `main` deploys the site, so it waits for Cris's explicit "ship it"
+  (or "deploy to production") for the exact tested change, whichever kind of work it was. Work
+  happens on a branch until then. Where GitHub access allows, open a pull request and merge it;
+  in Cowork, follow the playbook below (merge `origin/main` into the branch, then push `HEAD:main`).
+
+---
+
 ## ⚙️ Environment & Git Playbook — READ FIRST (durable; not a session note)
 
 **This section applies to the Cowork desktop sandbox, where the repo sits on a mounted
@@ -52,7 +70,7 @@ git update-index --cacheinfo 100644,$blob,data/streaming-us.json
 tree=$(git write-tree)
 commit=$(git commit-tree $tree -p <yourHEADsha> -p origin/main -m "Merge origin/main")
 git cat-file -p $blob > data/streaming-us.json     # update working file IN PLACE (no unlink)
-printf '%s\n' "$commit" > .git/refs/heads/main      # move the branch ref IN PLACE
+printf '%s\n' "$commit" > ".git/$(git symbolic-ref HEAD)"  # move YOUR branch's ref IN PLACE
 cp /tmp/idx .git/index                               # sync the real index
 unset GIT_INDEX_FILE
 ```
@@ -64,8 +82,11 @@ through a one-off credential helper, never inside the URL or the command line, s
 can't land in shell history, logs, or `.git/config`. Cris never types or pastes it.
 ```bash
 GH_AUTH=(-c credential.helper= -c 'credential.helper=!f() { echo username=x-access-token; echo "password=$(tr -d "[:space:]" < "$(git rev-parse --show-toplevel)/.github_token")"; }; f')
-git "${GH_AUTH[@]}" push https://github.com/cristelo-sirc/movie-challenge.git HEAD:main
+git "${GH_AUTH[@]}" push https://github.com/cristelo-sirc/movie-challenge.git HEAD       # your branch, any time
+git "${GH_AUTH[@]}" push https://github.com/cristelo-sirc/movie-challenge.git HEAD:main  # ONLY after Cris's "ship it"
 ```
+Before the `HEAD:main` push, merge `origin/main` into the branch (recipe above), since the daily
+streaming bot commits to `main`.
 (The empty `credential.helper=` first stops any other configured helper from saving the token.)
 After a successful push the **local** remote-tracking pointer may not update (same delete
 restriction), so `git status` can falsely say "diverged/ahead". Fix it in place and confirm

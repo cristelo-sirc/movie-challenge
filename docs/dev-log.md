@@ -13,6 +13,11 @@ From a prompt audit of the assistant instruction files. No app or code change; a
 - Push auth no longer puts the token in the push URL; it is handed to git through a one-off
   credential helper reading the same `.github_token` file. Verified with a fake token that git
   receives it and that nothing is saved to `.git/config`. Not yet exercised in a real Cowork push.
+- New working agreement (approved by Cris): routine, easy-to-undo work goes ahead and is reported;
+  decisions still need Cris; going live needs his "ship it". Work now lives on a branch until then.
+  The Cowork plumbing merge now moves the current branch's ref instead of `main`, and the push
+  recipe pushes the branch first and `HEAD:main` only after "ship it". The branch merge and both
+  pushes were tested on scratch repositories (a normal disk, not the Cowork mount).
 
 ## Session: "Start Here" first-visit onboarding overlay (Jul 2026) — v3.9.0
 
