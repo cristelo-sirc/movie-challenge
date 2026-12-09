@@ -1,6 +1,6 @@
 # AGENTS.md
 
-This project keeps a **single canonical development log and set of agent instructions** in [`CLAUDE.md`](./CLAUDE.md). Any AI agent or contributor working here should read that file first.
+This project keeps its **agent instructions** in [`CLAUDE.md`](./CLAUDE.md) and its **session-by-session development log** in [`docs/dev-log.md`](./docs/dev-log.md). Any AI agent or contributor working here should read `CLAUDE.md` first.
 
 For higher-level status, backlog, and changelog, see [`docs/project_status.md`](./docs/project_status.md).
 
