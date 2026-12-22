@@ -2,6 +2,13 @@
 
 Session-by-session record of AI-assisted work, newest first. Moved verbatim from `CLAUDE.md` so that file holds only standing instructions. Add new sessions at the top.
 
+## Session: Git playbook moved out of CLAUDE.md (Dec 22, 2026) — docs only
+
+Approved by Cris. No app or code change; app stays v3.9.0.
+- The Git playbook moved verbatim from `CLAUDE.md` to `docs/git-on-mounted-folders.md`. It only applies when a folder
+  blocks file deletion, so `CLAUDE.md` now holds a short pointer that says when to read it.
+- `CLAUDE.md` now gives the test command (`npm install`, then `npm test`).
+
 ## Session: Instruction-file cleanup (Dec 2026) — docs only
 
 From a prompt audit of the assistant instruction files. No app or code change; app stays v3.9.0.
