@@ -241,6 +241,52 @@ body[data-pj] .advanced-export summary{ font-size:12.5px; color:var(--pj-tx-2); 
   .pj-year{ font-size:26px; }
 }
 
+/* ---------- v3.9.3: the poster fits the space that is left ----------
+   Its size used to depend on screen width only, so on a wide but short view (an
+   iPhone with Safari's toolbars showing) it pushed the rating buttons and labels
+   under the tab bar. Now the header, caption and buttons take their space first and
+   the poster takes the rest (cqh = height of that remaining area). Only while a card
+   is showing. iOS 15 and older keep the previous sizes. */
+/* With no card (finished, or no decades chosen) the empty poster area must not sit on
+   top of that screen's buttons: it was catching their taps. */
+.pj-deck .card-stack:empty{ height:0; pointer-events:none; }
+
+@supports (height:1cqh) and selector(:has(a)){
+  .pj-review > *{ flex-shrink:0; }
+  .pj-review .card-stack-container:has(.movie-card){ flex:1 1 0; min-height:0; container-type:size; }
+  .pj-review .card-stack-container:has(.movie-card) .pj-deck{
+    --card-width:min(300px,72vw,calc(100cqh / 1.5)); --card-height:calc(var(--card-width) * 1.5); }
+
+  /* small poster: tighten Save / Watch / Info so none is cut off */
+  .pj-review .card-stack-container:has(.movie-card) .card-stack{ container:poster / size; }
+  @container poster (max-width:228px){
+    body[data-pj] .pj-controls{ top:8px; left:8px; right:8px; gap:4px; }
+    body[data-pj] .watch-btn{ padding:6px 9px; letter-spacing:0; }
+    body[data-pj] .watch-btn svg{ display:none; }
+    body[data-pj] .pj-controls .info-btn{ padding-left:9px; padding-right:9px; letter-spacing:0; }
+  }
+  @container poster (max-width:198px){
+    body[data-pj] .pj-controls{ top:7px; left:7px; right:7px; }
+    body[data-pj] .pj-bookmark{ width:32px; height:32px; }
+    body[data-pj] .watch-btn, body[data-pj] .pj-controls .info-btn{ font-size:.72rem; padding-left:8px; padding-right:8px; }
+  }
+
+  /* short view: give the poster more of the room */
+  @media (max-height:620px){
+    .pj-review .pj-hint{ display:none; }
+    .pj-review .pj-head{ padding-top:8px; padding-bottom:2px; }
+    .pj-review .pj-ring{ width:44px; height:44px; }
+    .pj-review .pj-year{ font-size:22px; }
+    .pj-review .pj-actions{ padding-top:6px; padding-bottom:6px; }
+  }
+  /* very short view (phone on its side): scroll to the buttons instead of hiding them */
+  @media (max-height:500px){
+    .pj-review.active{ overflow-x:hidden; overflow-y:auto; -webkit-overflow-scrolling:touch; }
+    .pj-review.active::before, .pj-review.active::after{ display:none; } /* backdrop would scroll and show a seam */
+    .pj-review .card-stack-container:has(.movie-card){ flex:0 0 306px; }
+  }
+}
+
 /* =====================================================================
    MOMENTS — unified transient feedback. Every popup restyled to the
    Poster Journal language and kept clear of the fixed header + tab bar.
