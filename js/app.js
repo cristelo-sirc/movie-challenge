@@ -258,7 +258,9 @@
 
             // v3.9: the "Start Here" intro is static content with no data
             // dependency, so show it immediately — before the item data below
-            // even starts loading — on a true first visit only.
+            // even starts loading — on a true first visit only. Its buttons are
+            // wired here too, so they work during a slow or failed load.
+            wireOnboarding();
             if (!hasSeenOnboarding()) showOnboarding();
 
             // Load item data: the chunks covering the user's position now,
@@ -387,6 +389,20 @@
     function closeOnboarding() {
         if (elements.onboardOverlay) elements.onboardOverlay.classList.add('hidden');
         markOnboardingSeen();
+    }
+    function wireOnboarding() {
+        if (elements.onboardStartBtn) {
+            elements.onboardStartBtn.addEventListener('click', closeOnboarding);
+        }
+        if (elements.onboardSettingsBtn) {
+            // The tab switch itself is handled by UIShell's existing [data-go]
+            // wiring on this same button — this just dismisses the overlay and
+            // remembers it's been seen.
+            elements.onboardSettingsBtn.addEventListener('click', closeOnboarding);
+        }
+        if (elements.replayIntroBtn) {
+            elements.replayIntroBtn.addEventListener('click', showOnboarding);
+        }
     }
 
     /**
@@ -1247,20 +1263,6 @@
         // .modal-overlay — the old selector silently matched nothing).
         if (elements.backupModal) {
             elements.backupModal.querySelector('.backup-overlay')?.addEventListener('click', closeBackupModal);
-        }
-
-        // ===== Start Here intro (v3.9) =====
-        if (elements.onboardStartBtn) {
-            elements.onboardStartBtn.addEventListener('click', closeOnboarding);
-        }
-        if (elements.onboardSettingsBtn) {
-            // The tab switch itself is handled by UIShell's existing [data-go]
-            // wiring on this same button — this just dismisses the overlay and
-            // remembers it's been seen.
-            elements.onboardSettingsBtn.addEventListener('click', closeOnboarding);
-        }
-        if (elements.replayIntroBtn) {
-            elements.replayIntroBtn.addEventListener('click', showOnboarding);
         }
 
         // ===== Decade picker (v3.3) =====

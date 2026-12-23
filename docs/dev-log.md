@@ -2,6 +2,20 @@
 
 Session-by-session record of AI-assisted work, newest first. Moved verbatim from `CLAUDE.md` so that file holds only standing instructions. Add new sessions at the top.
 
+## Session: Intro buttons work while movies load (Dec 22, 2026) — v3.9.1
+
+Found while checking the live site after the publishing change; present since v3.9.0.
+- **Bug.** `init()` showed the intro before `await DataLoader.start()` but wired its buttons after it, in
+  `setupEventListeners()`. Taps during loading did nothing. If loading failed, the buttons were never wired and the
+  intro covered the error message for good.
+- **Fix.** The three listeners (Start reviewing, Go to Settings first, Show the intro again) moved into
+  `wireOnboarding()`, called just before the intro is shown. No design or wording change.
+- Cache-bust `?v=44 → ?v=45`; label and `package.json` `3.9.0 → 3.9.1`.
+- **Tests.** `boot({ holdData: true })` in `test/boot.js` holds the movies in the "loading" state, then lets them arrive
+  or fail. 14 new checks; the old code fails 6 of them. Also tapped through in WebKit (Safari's engine) and Chromium at
+  iPhone 13 size with a held connection: old version ignores the tap, new version closes on the first one.
+- Escape closes the intro only once movies have loaded (keyboard only, unchanged).
+
 ## Session: Publish after each daily refresh (Dec 22, 2026) — workflows only
 
 Fixes item A1 of the Nov 16 app review. No app file changed; app stays v3.9.0.

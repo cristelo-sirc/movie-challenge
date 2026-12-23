@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Phase** | Live — maintenance & polish |
-| **Version** | v3.9.0 |
+| **Version** | v3.9.1 |
 | **Updated** | December 22, 2026 |
 | **One-liner** | Local-first movie review app (Poster Journal) covering **4,719 films, 1980–2025**. Live on GitHub Pages; recent work has been a post-audit performance/correctness pass and UI polish. |
 | **TMDB Key** | Local scripts read `.tmdb_key` (gitignored). CI streaming refresh reads the repo secret `TMDB_KEY`. |
@@ -87,6 +87,9 @@ Full audit: [`docs/archive/AUDIT-REPORT-2026-06-26.txt`](archive/AUDIT-REPORT-20
 
 <details>
 <summary><strong>📝 Changelog</strong></summary>
+
+### Dec 22, 2026 — v3.9.1
+- The "Start Here" intro's buttons work as soon as it appears. Before, taps were ignored until the first movies loaded, and if loading failed the intro could not be closed.
 
 ### Dec 22, 2026 — daily publishing (app stays v3.9.0)
 - The site now publishes itself after each successful daily streaming refresh. Before, new listings were saved to GitHub but only reached the live site at the next manual change.

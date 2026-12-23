@@ -445,6 +445,51 @@ async function run() {
         app.close();
     }
 
+    // ===================================================================
+    SECTION('v3.9.1 — intro buttons work while movies are still loading');
+    // ===================================================================
+    const cardUp = async (d) => { for (let i = 0; i < 200 && !d.querySelector('#cardStack .movie-card'); i++) await sleep(25); return !!d.querySelector('#cardStack .movie-card'); };
+    const introUp = (d) => !d.getElementById('onboardOverlay').classList.contains('hidden');
+    const screen = (d) => d.querySelector('.pj-screen.active').dataset.screen;
+    {
+        const app = await boot({ holdData: true });
+        const { window: w, document: d } = app;
+        ok('intro is showing and no movie has loaded yet', introUp(d) && !d.querySelector('#cardStack .movie-card'));
+        click(d.getElementById('onboardStartBtn'));
+        ok('"Start reviewing" closes the intro before movies load', !introUp(d));
+        ok('it is remembered', w.localStorage.getItem('pj_onboarded') === '1');
+        ok('the loading message is what shows next', !d.getElementById('loadingState').classList.contains('hidden'));
+        app.releaseData();
+        ok('movies then appear as normal', await cardUp(d));
+        ok('the intro does not come back', !introUp(d));
+        const seen = SW(w).getProgress().seen;
+        click(d.getElementById('seenBtn')); await sleep(260);
+        ok('one tap on Seen counts exactly once', SW(w).getProgress().seen === seen + 1);
+        ok('no errors', app.errors.length === 0, app.errors.join('\n'));
+        app.close();
+    }
+    {
+        const app = await boot({ holdData: true });
+        const { document: d } = app;
+        click(d.getElementById('onboardSettingsBtn'));
+        ok('"Go to Settings first" closes the intro before movies load', !introUp(d));
+        ok('and opens Settings', screen(d) === 'settings');
+        app.releaseData(); await cardUp(d); await sleep(50);
+        ok('still on Settings once movies arrive', screen(d) === 'settings' && !introUp(d));
+        ok('no errors on Settings', app.errors.length === 0, app.errors.join('\n'));
+        app.close();
+    }
+    {
+        // Movies never load: the intro must not trap the visitor in front of the message.
+        const app = await boot({ holdData: true });
+        const { document: d } = app;
+        app.releaseData(false); await sleep(100);
+        ok('failed load shows the error message', /Please refresh the page/.test(d.getElementById('loadingState').textContent));
+        click(d.getElementById('onboardStartBtn'));
+        ok('the intro can still be closed after a failed load', !introUp(d));
+        app.close();
+    }
+
     report();
 }
 
