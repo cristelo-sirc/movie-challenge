@@ -88,6 +88,9 @@ Full audit: [`docs/archive/AUDIT-REPORT-2026-06-26.txt`](archive/AUDIT-REPORT-20
 <details>
 <summary><strong>📝 Changelog</strong></summary>
 
+### Dec 22, 2026 — daily publishing (app stays v3.9.0)
+- The site now publishes itself after each successful daily streaming refresh. Before, new listings were saved to GitHub but only reached the live site at the next manual change.
+
 ### Dec 22, 2026 — daily streaming refresh (app stays v3.9.0)
 - A failed lookup no longer erases a movie's "where to watch" listing; the earlier one is kept. If over 10% of lookups fail, or over 2% of listings vanish at once, the run fails and changes nothing.
 

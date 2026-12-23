@@ -2,6 +2,22 @@
 
 Session-by-session record of AI-assisted work, newest first. Moved verbatim from `CLAUDE.md` so that file holds only standing instructions. Add new sessions at the top.
 
+## Session: Publish after each daily refresh (Dec 22, 2026) — workflows only
+
+Fixes item A1 of the Nov 16 app review. No app file changed; app stays v3.9.0.
+- **Bug.** The daily refresh committed new listings, but the live site only changed on a manual push. GitHub starts no
+  push run for commits made with a workflow's own token, and the commit message also says `[skip ci]`.
+- **Fix.** `refresh-streaming.yml` has a `publish` job that calls `deploy.yml` once the refresh succeeds. If the
+  refresh fails, `publish` is skipped. It also publishes on a day with no new listings, so a failed publish is made up
+  the next day.
+- `deploy.yml` checks out the newest commit on the branch, because the default is the commit the run started from,
+  which would miss the refresh's own commit.
+- `deploy.yml` is split into `build` and `deploy`, and `deploy` only runs on `main`. So running the refresh workflow on
+  a branch is a safe rehearsal: it packages the site without publishing.
+- **Tests** on throwaway branches, on GitHub with the real TMDB service. Normal day: the packaged listings were
+  byte-identical to the ones the robot had just saved, and `deploy` was skipped. Damaged listings file: refresh failed,
+  `publish` skipped. The final `deploy` step can only be exercised on `main`.
+
 ## Session: Streaming refresh keeps good listings (Dec 22, 2026) — daily job only
 
 Closes the June audit item "Streaming refresh safety". No app file changed; app stays v3.9.0.
