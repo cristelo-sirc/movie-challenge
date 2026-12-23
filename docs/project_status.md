@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Phase** | Live — maintenance & polish |
-| **Version** | v3.9.1 |
+| **Version** | v3.9.2 |
 | **Updated** | December 22, 2026 |
 | **One-liner** | Local-first movie review app (Poster Journal) covering **4,719 films, 1980–2025**. Live on GitHub Pages; recent work has been a post-audit performance/correctness pass and UI polish. |
 | **TMDB Key** | Local scripts read `.tmdb_key` (gitignored). CI streaming refresh reads the repo secret `TMDB_KEY`. |
@@ -87,6 +87,10 @@ Full audit: [`docs/archive/AUDIT-REPORT-2026-06-26.txt`](archive/AUDIT-REPORT-20
 
 <details>
 <summary><strong>📝 Changelog</strong></summary>
+
+### Dec 22, 2026 — v3.9.2
+- The iPhone tip for new visitors and the "Backup your progress?" reminder now appear at the top of the screen, so they no longer cover Seen / Haven't Seen.
+- The tip has new wording that points to Settings (the old text named a menu that no longer exists), and it waits until the "Start Here" intro is closed.
 
 ### Dec 22, 2026 — v3.9.1
 - The "Start Here" intro's buttons work as soon as it appears. Before, taps were ignored until the first movies loaded, and if loading failed the intro could not be closed.

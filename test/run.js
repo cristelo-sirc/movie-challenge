@@ -490,6 +490,48 @@ async function run() {
         app.close();
     }
 
+    // ===================================================================
+    SECTION('v3.9.2 — iPhone tip about where ratings are saved');
+    // ===================================================================
+    const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1';
+    const tip = (d) => d.querySelector('.private-browsing-banner');
+    {
+        const app = await boot({ userAgent: IPHONE });
+        const { window: w, document: d } = app;
+        await sleep(60);
+        ok('waits while the intro is open', introUp(d) && !tip(d));
+        click(d.getElementById('onboardStartBtn'));
+        ok('appears once the intro closes', !!tip(d));
+        ok('points to Settings, not the old menu', /Settings/.test(tip(d).textContent) && !/menu|Export Code/i.test(tip(d).textContent));
+        ok('Settings really has the backup button', !!d.querySelector('[data-screen="settings"] #backupBtn'));
+        click(tip(d).querySelector('.banner-close'));
+        ok('the X closes it', !tip(d));
+        click(d.getElementById('replayIntroBtn')); click(d.getElementById('onboardStartBtn'));
+        ok('replaying the intro does not bring it back', !tip(d));
+        ok('no errors', app.errors.length === 0, app.errors.join('\n'));
+        app.close();
+    }
+    {
+        // Intro closed before the movies arrive: the tip still shows, once.
+        const app = await boot({ userAgent: IPHONE, holdData: true });
+        const { document: d } = app;
+        click(d.getElementById('onboardStartBtn'));
+        app.releaseData(); await cardUp(d); await sleep(60);
+        ok('intro closed early: tip still appears, once', d.querySelectorAll('.private-browsing-banner').length === 1);
+        app.close();
+    }
+    {
+        const saved = JSON.stringify({ currentIndex: 1, seen: [694], notSeen: [], history: [] });
+        const app = await boot({ userAgent: IPHONE, localStorage: { pj_onboarded: '1', movie_challenge_progress: saved } });
+        await sleep(60);
+        ok('someone with ratings does not see it', app.window.__app.SlidingWindow.getProgress().seen === 1 && !tip(app.document));
+        app.close();
+        const other = await boot();
+        click(other.document.getElementById('onboardStartBtn')); await sleep(60);
+        ok('other devices do not see it', !tip(other.document));
+        other.close();
+    }
+
     report();
 }
 

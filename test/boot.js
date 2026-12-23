@@ -18,6 +18,7 @@
  *
  * boot({ holdData: true }) returns while the movies are still "loading". Then call
  * app.releaseData() to let them arrive, or app.releaseData(false) to make them fail.
+ * boot({ userAgent }) boots as another device, e.g. an iPhone.
  */
 const fs = require('fs');
 const path = require('path');
@@ -147,7 +148,10 @@ function boot(opts) {
         pretendToBeVisual: true,
         url: 'https://localhost/',
         virtualConsole: vc,
-        beforeParse(window) { installShims(window, errors, fetched, gate); }
+        beforeParse(window) {
+            if (opts.userAgent) Object.defineProperty(window.navigator, 'userAgent', { value: opts.userAgent });
+            installShims(window, errors, fetched, gate);
+        }
     });
 
     const window = dom.window;

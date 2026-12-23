@@ -2,6 +2,21 @@
 
 Session-by-session record of AI-assisted work, newest first. Moved verbatim from `CLAUDE.md` so that file holds only standing instructions. Add new sessions at the top.
 
+## Session: iPhone tip and backup reminder moved off the buttons (Dec 22, 2026) — v3.9.2
+
+From the Nov 16 review list (tip shown on top of the intro, naming a menu that is gone).
+- **Bug.** Both banners were pinned above the tab bar, on top of Seen / Undo / Haven't Seen, for up to 10 seconds (tip)
+  or 15 (reminder, every 100 ratings on phones).
+- **Fix.** Both now sit over the header (`styles.v34.css`). While showing, they cover the progress count and decade
+  button; both have an X. They also fade straight up instead of sliding sideways.
+- **Tip.** New wording: "Ratings are saved only in this browser. Private tabs won't keep them. Back up in Settings."
+  It waits for the intro to close and shows once per session (before, only the X counted as shown).
+- Cache-bust `?v=45 → ?v=46`; label and `package.json` `3.9.1 → 3.9.2`.
+- **Tests.** 10 new checks, using `boot({ userAgent })`. Positions measured in WebKit at iPhone SE, 13 Mini, 13 and
+  14 Pro Max sizes, before and after.
+- **Not changed.** The reminder's 15 seconds run while the stat drop (always due at the same moment) or a year card is
+  covering it, so a slow reader can miss it.
+
 ## Session: Intro buttons work while movies load (Dec 22, 2026) — v3.9.1
 
 Found while checking the live site after the publishing change; present since v3.9.0.
