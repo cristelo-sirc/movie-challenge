@@ -15,6 +15,10 @@
  *   const { boot } = require('./boot');
  *   const app = await boot({ localStorage: { '5000-movie-challenge': '{...}' } });
  *   // app.window, app.document, app.errors, app.close()
+ *
+ * boot({ holdData: true }) returns while the movies are still "loading". Then call
+ * app.releaseData() to let them arrive, or app.releaseData(false) to make them fail.
+ * boot({ userAgent }) boots as another device, e.g. an iPhone.
  */
 const fs = require('fs');
 const path = require('path');
@@ -70,10 +74,14 @@ function buildBundle(html) {
     return parts.join('\n;\n') + expose;
 }
 
-function installShims(window, errors, fetched) {
+function installShims(window, errors, fetched, gate) {
     // Local-file fetch (maps data/* URLs to disk, ignores ?v= / cache opts).
     window.fetch = function (url) {
         fetched.push(String(url).split('?')[0]);
+        if (!gate) return readLocal(url);
+        return gate.then((ok) => ok ? readLocal(url) : { ok: false, status: 503, json: () => Promise.reject(new Error('offline')) });
+    };
+    function readLocal(url) {
         try {
             let p = String(url).split('?')[0].split('#')[0].replace(/^\.?\//, '');
             const text = fs.readFileSync(path.join(ROOT, p), 'utf8');
@@ -89,7 +97,7 @@ function installShims(window, errors, fetched) {
                 text: () => Promise.resolve('')
             });
         }
-    };
+    }
 
     window.matchMedia = function (q) {
         return {
@@ -126,6 +134,8 @@ function boot(opts) {
     const html = readIndex();
     const errors = [];
     const fetched = [];   // every URL the app fetched (for deferral assertions)
+    let releaseData;
+    const gate = opts.holdData ? new Promise(r => { releaseData = (ok) => r(ok !== false); }) : null;
 
     // Capture uncaught exceptions thrown inside event handlers (jsdom routes
     // these to the virtual console as 'jsdomError') so the suite fails loudly
@@ -138,7 +148,10 @@ function boot(opts) {
         pretendToBeVisual: true,
         url: 'https://localhost/',
         virtualConsole: vc,
-        beforeParse(window) { installShims(window, errors, fetched); }
+        beforeParse(window) {
+            if (opts.userAgent) Object.defineProperty(window.navigator, 'userAgent', { value: opts.userAgent });
+            installShims(window, errors, fetched, gate);
+        }
     });
 
     const window = dom.window;
@@ -160,6 +173,13 @@ function boot(opts) {
     return new Promise((resolve, reject) => {
         (function pump() {
             const app = window.__app || {};
+            // holdData: ready as soon as the app has asked for its movies.
+            if (gate && fetched.length) {
+                return resolve({
+                    dom, window, document: window.document, errors, fetched, releaseData,
+                    close: () => dom.window.close()
+                });
+            }
             // Normally we wait for a rendered card; allowNoCard resolves once the
             // engine + data are up even when nothing renders (e.g. "None" decades).
             const hasData = app.ItemManager && app.ItemManager.getAll && app.ItemManager.getAll().length > 0;

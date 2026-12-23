@@ -445,6 +445,93 @@ async function run() {
         app.close();
     }
 
+    // ===================================================================
+    SECTION('v3.9.1 — intro buttons work while movies are still loading');
+    // ===================================================================
+    const cardUp = async (d) => { for (let i = 0; i < 200 && !d.querySelector('#cardStack .movie-card'); i++) await sleep(25); return !!d.querySelector('#cardStack .movie-card'); };
+    const introUp = (d) => !d.getElementById('onboardOverlay').classList.contains('hidden');
+    const screen = (d) => d.querySelector('.pj-screen.active').dataset.screen;
+    {
+        const app = await boot({ holdData: true });
+        const { window: w, document: d } = app;
+        ok('intro is showing and no movie has loaded yet', introUp(d) && !d.querySelector('#cardStack .movie-card'));
+        click(d.getElementById('onboardStartBtn'));
+        ok('"Start reviewing" closes the intro before movies load', !introUp(d));
+        ok('it is remembered', w.localStorage.getItem('pj_onboarded') === '1');
+        ok('the loading message is what shows next', !d.getElementById('loadingState').classList.contains('hidden'));
+        app.releaseData();
+        ok('movies then appear as normal', await cardUp(d));
+        ok('the intro does not come back', !introUp(d));
+        const seen = SW(w).getProgress().seen;
+        click(d.getElementById('seenBtn')); await sleep(260);
+        ok('one tap on Seen counts exactly once', SW(w).getProgress().seen === seen + 1);
+        ok('no errors', app.errors.length === 0, app.errors.join('\n'));
+        app.close();
+    }
+    {
+        const app = await boot({ holdData: true });
+        const { document: d } = app;
+        click(d.getElementById('onboardSettingsBtn'));
+        ok('"Go to Settings first" closes the intro before movies load', !introUp(d));
+        ok('and opens Settings', screen(d) === 'settings');
+        app.releaseData(); await cardUp(d); await sleep(50);
+        ok('still on Settings once movies arrive', screen(d) === 'settings' && !introUp(d));
+        ok('no errors on Settings', app.errors.length === 0, app.errors.join('\n'));
+        app.close();
+    }
+    {
+        // Movies never load: the intro must not trap the visitor in front of the message.
+        const app = await boot({ holdData: true });
+        const { document: d } = app;
+        app.releaseData(false); await sleep(100);
+        ok('failed load shows the error message', /Please refresh the page/.test(d.getElementById('loadingState').textContent));
+        click(d.getElementById('onboardStartBtn'));
+        ok('the intro can still be closed after a failed load', !introUp(d));
+        app.close();
+    }
+
+    // ===================================================================
+    SECTION('v3.9.2 — iPhone tip about where ratings are saved');
+    // ===================================================================
+    const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1';
+    const tip = (d) => d.querySelector('.private-browsing-banner');
+    {
+        const app = await boot({ userAgent: IPHONE });
+        const { window: w, document: d } = app;
+        await sleep(60);
+        ok('waits while the intro is open', introUp(d) && !tip(d));
+        click(d.getElementById('onboardStartBtn'));
+        ok('appears once the intro closes', !!tip(d));
+        ok('points to Settings, not the old menu', /Settings/.test(tip(d).textContent) && !/menu|Export Code/i.test(tip(d).textContent));
+        ok('Settings really has the backup button', !!d.querySelector('[data-screen="settings"] #backupBtn'));
+        click(tip(d).querySelector('.banner-close'));
+        ok('the X closes it', !tip(d));
+        click(d.getElementById('replayIntroBtn')); click(d.getElementById('onboardStartBtn'));
+        ok('replaying the intro does not bring it back', !tip(d));
+        ok('no errors', app.errors.length === 0, app.errors.join('\n'));
+        app.close();
+    }
+    {
+        // Intro closed before the movies arrive: the tip still shows, once.
+        const app = await boot({ userAgent: IPHONE, holdData: true });
+        const { document: d } = app;
+        click(d.getElementById('onboardStartBtn'));
+        app.releaseData(); await cardUp(d); await sleep(60);
+        ok('intro closed early: tip still appears, once', d.querySelectorAll('.private-browsing-banner').length === 1);
+        app.close();
+    }
+    {
+        const saved = JSON.stringify({ currentIndex: 1, seen: [694], notSeen: [], history: [] });
+        const app = await boot({ userAgent: IPHONE, localStorage: { pj_onboarded: '1', movie_challenge_progress: saved } });
+        await sleep(60);
+        ok('someone with ratings does not see it', app.window.__app.SlidingWindow.getProgress().seen === 1 && !tip(app.document));
+        app.close();
+        const other = await boot();
+        click(other.document.getElementById('onboardStartBtn')); await sleep(60);
+        ok('other devices do not see it', !tip(other.document));
+        other.close();
+    }
+
     report();
 }
 

@@ -258,7 +258,9 @@
 
             // v3.9: the "Start Here" intro is static content with no data
             // dependency, so show it immediately — before the item data below
-            // even starts loading — on a true first visit only.
+            // even starts loading — on a true first visit only. Its buttons are
+            // wired here too, so they work during a slow or failed load.
+            wireOnboarding();
             if (!hasSeenOnboarding()) showOnboarding();
 
             // Load item data: the chunks covering the user's position now,
@@ -374,6 +376,7 @@
      * through a backup/QR/share code or reset when progress resets.
      */
     const ONBOARD_KEY = 'pj_onboarded';
+    let saveTipWaiting = false; // the iPhone "where ratings are saved" tip waits for the intro to close
     function hasSeenOnboarding() {
         try { return localStorage.getItem(ONBOARD_KEY) === '1'; }
         catch (e) { return true; } // storage blocked (private mode etc.) — don't force it every load
@@ -387,6 +390,21 @@
     function closeOnboarding() {
         if (elements.onboardOverlay) elements.onboardOverlay.classList.add('hidden');
         markOnboardingSeen();
+        if (saveTipWaiting) { saveTipWaiting = false; showPrivateBrowsingWarning(); }
+    }
+    function wireOnboarding() {
+        if (elements.onboardStartBtn) {
+            elements.onboardStartBtn.addEventListener('click', closeOnboarding);
+        }
+        if (elements.onboardSettingsBtn) {
+            // The tab switch itself is handled by UIShell's existing [data-go]
+            // wiring on this same button — this just dismisses the overlay and
+            // remembers it's been seen.
+            elements.onboardSettingsBtn.addEventListener('click', closeOnboarding);
+        }
+        if (elements.replayIntroBtn) {
+            elements.replayIntroBtn.addEventListener('click', showOnboarding);
+        }
     }
 
     /**
@@ -407,7 +425,9 @@
         // Show warning to iOS Safari users with no progress
         // This covers: new users, private browsing users, and users who lost data
         if (!hasProgress) {
-            showPrivateBrowsingWarning();
+            const introOpen = elements.onboardOverlay && !elements.onboardOverlay.classList.contains('hidden');
+            if (introOpen) saveTipWaiting = true;
+            else showPrivateBrowsingWarning();
         }
     }
 
@@ -417,11 +437,12 @@
     function showPrivateBrowsingWarning() {
         // Only show once per session
         if (sessionStorage.getItem('private_warning_shown')) return;
+        sessionStorage.setItem('private_warning_shown', '1');
 
         const banner = document.createElement('div');
         banner.className = 'private-browsing-banner';
         banner.innerHTML = `
-            <span>Tip: Use "Export Code" in the menu to backup your progress. Private browsing won't save data.</span>
+            <span>Ratings are saved only in this browser. Private tabs won't keep them. Back up in Settings.</span>
             <button class="banner-close" aria-label="Dismiss">✕</button>
         `;
 
@@ -429,7 +450,6 @@
 
         banner.querySelector('.banner-close').addEventListener('click', () => {
             banner.remove();
-            sessionStorage.setItem('private_warning_shown', '1');
         });
 
         // Auto-dismiss after 10 seconds
@@ -1247,20 +1267,6 @@
         // .modal-overlay — the old selector silently matched nothing).
         if (elements.backupModal) {
             elements.backupModal.querySelector('.backup-overlay')?.addEventListener('click', closeBackupModal);
-        }
-
-        // ===== Start Here intro (v3.9) =====
-        if (elements.onboardStartBtn) {
-            elements.onboardStartBtn.addEventListener('click', closeOnboarding);
-        }
-        if (elements.onboardSettingsBtn) {
-            // The tab switch itself is handled by UIShell's existing [data-go]
-            // wiring on this same button — this just dismisses the overlay and
-            // remembers it's been seen.
-            elements.onboardSettingsBtn.addEventListener('click', closeOnboarding);
-        }
-        if (elements.replayIntroBtn) {
-            elements.replayIntroBtn.addEventListener('click', showOnboarding);
         }
 
         // ===== Decade picker (v3.3) =====
