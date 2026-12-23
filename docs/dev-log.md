@@ -2,6 +2,25 @@
 
 Session-by-session record of AI-assisted work, newest first. Moved verbatim from `CLAUDE.md` so that file holds only standing instructions. Add new sessions at the top.
 
+## Session: Streaming refresh keeps good listings (Dec 22, 2026) — daily job only
+
+Closes the June audit item "Streaming refresh safety". No app file changed; app stays v3.9.0.
+- **Bug.** `.github/refresh-streaming.js` treated a failed lookup the same as "no US listings", so the movie was
+  dropped from `data/streaming-us.json`. Only a run with zero results was blocked. Likely real case: on Jul 16, 24
+  listings disappeared and all 24 were back the next day, 22 of them identical.
+- **Fix.** Failed lookup: keep the earlier listing. TMDB says none: remove it. Over 10% of lookups failed, over 2% of
+  listings vanished, or the existing file is damaged: write nothing and exit non-zero, so the workflow's commit step
+  is skipped and the run goes red.
+- **Also.** 15-second request timeout, one more retry, dropped connections and malformed replies count as failures,
+  repeated movie ids are looked up once, and the file is swapped in whole.
+- **Limits** come from 181 daily files (Jun 26 - Dec 22): apart from Jul 16, at most 4 of ~4,475 listings vanished in a day.
+- **Known limits.** A movie whose lookup fails every day keeps its old listing; the run's warning lists the ids. The
+  guard counts movies losing every listing, not one category (such as Subscription) going missing across many movies.
+- **Tests.** New `test/refresh.js` (27 checks, part of `npm test`) runs the real script against a local stand-in for
+  TMDB. The old script fails 15 of them. Full-size replays on Node 20: today's data came out byte-identical, and a
+  Jul 16 replay kept all 24 films. Before merging, the workflow ran on the branch against the real TMDB service: 4,719
+  lookups, 0 failed, 4,475 listings saved, none lost.
+
 ## Session: Git playbook moved out of CLAUDE.md (Dec 22, 2026) — docs only
 
 Approved by Cris. No app or code change; app stays v3.9.0.
