@@ -1,8 +1,8 @@
 name: Refresh streaming availability
 
 # Re-fetches US "where to watch" data from TMDB (powered by JustWatch) and
-# commits data/streaming-us.json. The commit triggers the Pages deploy, so the
-# live app picks up fresh data automatically.
+# commits data/streaming-us.json, then publishes the site (the "publish" job).
+# If the refresh fails, nothing is published.
 #
 # The TMDB key is read from the encrypted repository secret TMDB_KEY — it never
 # appears in the code or on the published site.
@@ -56,3 +56,11 @@ jobs:
             git commit -m "chore: refresh US streaming availability [skip ci]"
             git push
           fi
+
+  publish:
+    needs: refresh
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/deploy.yml
