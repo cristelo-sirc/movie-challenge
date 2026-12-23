@@ -4,7 +4,8 @@
   "description": "Poster Journal — a local-first movie review challenge (vanilla JS).",
   "private": true,
   "scripts": {
-    "test": "node test/run.js",
+    "test": "node test/refresh.js && node test/run.js",
+    "test:refresh": "node test/refresh.js",
     "smoke": "node test/smoke.js"
   },
   "repository": {

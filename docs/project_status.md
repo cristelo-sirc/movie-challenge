@@ -4,7 +4,7 @@
 |---|---|
 | **Phase** | Live — maintenance & polish |
 | **Version** | v3.9.0 |
-| **Updated** | July 9, 2026 |
+| **Updated** | December 22, 2026 |
 | **One-liner** | Local-first movie review app (Poster Journal) covering **4,719 films, 1980–2025**. Live on GitHub Pages; recent work has been a post-audit performance/correctness pass and UI polish. |
 | **TMDB Key** | Local scripts read `.tmdb_key` (gitignored). CI streaming refresh reads the repo secret `TMDB_KEY`. |
 
@@ -19,9 +19,8 @@ The audit's performance findings and all 8 correctness bugs were resolved in v3.
 | Priority | Item | Notes |
 | :--- | :--- | :--- |
 | **Medium** | **Accessibility** | Pinch-zoom is disabled (`user-scalable=no`); "Tap to continue" controls are non-focusable `div`s; modals lack focus-trap/restore; no `:focus-visible` styles; reduced-motion still waits the transition timer. |
-| **Medium** | **Streaming refresh safety** | The daily refresh writes a partial `streaming-us.json` if only some API calls succeed — a transient outage could erase valid entries. Needs an all-or-nothing / minimum-coverage guard. |
 | Low | **Deploy ships unused data** | Pages deploys the whole repo, including `data/movies.js` (4.6 MB) and `data/movies_raw.js` (6.0 MB) — source/raw files the app never loads (it loads the 2.7 MB chunks). Keep them in-repo for the build pipeline, but exclude from the deployed artifact. |
-| Low | **Refresh uses the stale monolith** | The refresh script reads the 4,721-entry `movies.js` (2 duplicate IDs) instead of the canonical 4,719-item manifest/chunks. |
+| Low | **Refresh uses the stale monolith** | The refresh script reads the 4,721-entry `movies.js` (2 duplicate IDs, now skipped) instead of the canonical 4,719-item manifest/chunks. |
 | Low | **CI doesn't run the tests** | The JSDOM harness is committed under `test/` and runs via `npm test`, but `deploy.yml` doesn't run it before publishing. |
 | Low | **Maintainability** | Dead swipe-handling code still sits in `app.js`; some movie fields are hardcoded despite the config abstraction; HTML escaping is inconsistent (cast names/attributes interpolated raw — hardening, not an active exploit). |
 
@@ -88,6 +87,9 @@ Full audit: [`docs/archive/AUDIT-REPORT-2026-06-26.txt`](archive/AUDIT-REPORT-20
 
 <details>
 <summary><strong>📝 Changelog</strong></summary>
+
+### Dec 22, 2026 — daily streaming refresh (app stays v3.9.0)
+- A failed lookup no longer erases a movie's "where to watch" listing; the earlier one is kept. If over 10% of lookups fail, or over 2% of listings vanish at once, the run fails and changes nothing.
 
 ### Jun 27, 2026 — v3.8.1
 - Want-to-See list groups into collapsible decade sections once it passes 5 films; sections default collapsed.

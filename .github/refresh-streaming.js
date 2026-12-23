@@ -15,9 +15,14 @@
  * so it is committed for CI; it contains no secret. It must NOT live under any
  * folder named "scripts/", which .gitignore excludes.)
  *
- * If authentication fails (or no movie returns data), the script logs the real
- * TMDB error and exits non-zero WITHOUT writing — so the run goes red and the
- * last good data file is preserved instead of being overwritten with "{}".
+ * Protecting good listings (Dec 2026): a failed lookup is never treated as "this
+ * movie has no listings".
+ *   - Lookup failed            -> keep the listing already in the file.
+ *   - TMDB says "none in US"   -> remove the listing.
+ *   - Too many lookups failed, or too many listings vanished at once
+ *                              -> write NOTHING and exit non-zero, so the run
+ *                                 goes red and the last good file stays.
+ * Tests: test/refresh.js
  *
  * Usage:
  *   TMDB_KEY=xxxx node .github/refresh-streaming.js
@@ -32,7 +37,13 @@ const REPO_ROOT = path.resolve(__dirname, '..'); // .github -> repo root
 const MOVIES_FILE = path.join(REPO_ROOT, 'data/movies.js');
 const OUT_FILE = path.join(REPO_ROOT, 'data/streaming-us.json');
 const CONCURRENCY = 15;          // polite parallelism (TMDB allows ~50/s)
-const RETRIES = 1;
+const RETRIES = 2;                // extra tries per movie after the first
+const REQUEST_TIMEOUT_MS = 15000; // a hung connection counts as a failed lookup
+
+// Limits, set from 181 daily files (Jun 26 - Dec 22, 2026). On a normal day at
+// most 4 of ~4,475 listings vanished; the one bad day (Jul 16) lost 24.
+const MAX_FAILED_SHARE = 0.10;    // of all movies looked up
+const MAX_VANISHED_SHARE = 0.02;  // of listings already in the file (~89 today)
 
 const API_KEY = (process.env.TMDB_KEY || process.argv[2] || readKeyFile() || '').trim();
 if (!API_KEY) {
@@ -70,34 +81,49 @@ function logFirstError(msg) {
     console.error('First TMDB error: ' + msg);
 }
 
-function fetchProviders(id, attempt) {
-    attempt = attempt || 0;
+// One HTTP request. Resolves to { ok:true, payload } for a definite answer from
+// TMDB, or { ok:false, status, error } when we learned nothing about the movie.
+function requestOnce(id) {
     return new Promise((resolve) => {
         const base = `https://api.themoviedb.org/3/movie/${id}/watch/providers`;
         const url = USE_BEARER ? base : `${base}?api_key=${API_KEY}`;
-        const options = USE_BEARER
-            ? { headers: { Authorization: 'Bearer ' + API_KEY, Accept: 'application/json' } }
-            : {};
-        https.get(url, options, (res) => {
+        const options = { timeout: REQUEST_TIMEOUT_MS };
+        if (USE_BEARER) options.headers = { Authorization: 'Bearer ' + API_KEY, Accept: 'application/json' };
+
+        const fail = (error, status) => resolve({ ok: false, status: status || 0, error });
+        const req = https.get(url, options, (res) => {
             let data = '';
             res.on('data', c => data += c);
-            res.on('end', async () => {
-                if (res.statusCode !== 200) {
-                    logFirstError(`HTTP ${res.statusCode} ${String(data).slice(0, 180)}`);
-                    // 429 = rate limited: wait longer before the retry
-                    if (res.statusCode === 429 && attempt <= RETRIES) { await sleep(1500); return resolve(await fetchProviders(id, attempt + 1)); }
-                    if (attempt < RETRIES) { await sleep(400); return resolve(await fetchProviders(id, attempt + 1)); }
-                    return resolve(null);
+            res.on('error', e => fail('connection dropped: ' + e.message));
+            res.on('end', () => {
+                let json = null;
+                try { json = JSON.parse(data); } catch (e) { /* handled below */ }
+                const isObject = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
+
+                if (res.statusCode === 200 && isObject(json) && isObject(json.results)) {
+                    return resolve({ ok: true, payload: json });
                 }
-                try { resolve(JSON.parse(data)); }
-                catch (e) { resolve(null); }
+                // TMDB's own "no such movie" (code 34) is a real answer, not an outage.
+                if (res.statusCode === 404 && isObject(json) && json.status_code === 34) {
+                    return resolve({ ok: true, payload: { results: {} } });
+                }
+                fail(`HTTP ${res.statusCode} ${String(data).slice(0, 180)}`, res.statusCode);
             });
-        }).on('error', async (e) => {
-            logFirstError('network ' + e.message);
-            if (attempt < RETRIES) { await sleep(400); return resolve(await fetchProviders(id, attempt + 1)); }
-            resolve(null);
         });
+        req.on('timeout', () => req.destroy(new Error(`no response in ${REQUEST_TIMEOUT_MS / 1000}s`)));
+        req.on('error', e => fail('network ' + e.message));
     });
+}
+
+async function fetchProviders(id) {
+    for (let attempt = 0; ; attempt++) {
+        const result = await requestOnce(id);
+        if (result.ok) return result;
+        logFirstError(result.error);
+        if (attempt >= RETRIES) return result;
+        // 429 = rate limited: wait longer before the retry
+        await sleep((result.status === 429 ? 1500 : 400) * (attempt + 1));
+    }
 }
 
 // Provider arrays come sorted-ish; respect display_priority and de-dupe names.
@@ -126,21 +152,50 @@ function buildEntry(payload) {
     return entry;
 }
 
+// The listings we already have. A missing file is a first run. A damaged file
+// stops the run: without it we can't tell which listings need protecting.
+function loadPrevious() {
+    if (!fs.existsSync(OUT_FILE)) return {};
+    try {
+        const prev = JSON.parse(fs.readFileSync(OUT_FILE, 'utf8'));
+        if (prev && typeof prev === 'object' && !Array.isArray(prev)) return prev;
+    } catch (e) { /* fall through */ }
+    stop('The existing listings file is damaged, so it cannot be used to protect good listings.');
+}
+
+// "::error::" / "::warning::" make GitHub show the line on the run's summary page.
+function stop(reason) {
+    console.error(`::error::${reason} Nothing was written; the last good data is unchanged.`);
+    process.exit(1);
+}
+
 async function main() {
-    const movies = loadMovies();
-    console.log(`Loaded ${movies.length} movies. Fetching ${REGION} providers…`);
+    const previous = loadPrevious();
+    const ids = [...new Set(loadMovies().map(m => m.id))]; // movies.js has 2 repeated ids
+    if (!ids.length) stop('The movie list is empty.');
+    const maxFailed = Math.floor(ids.length * MAX_FAILED_SHARE);
+    console.log(`Loaded ${ids.length} movies. Fetching ${REGION} providers…`);
 
     const out = {};
-    let done = 0, withData = 0, cursor = 0;
+    const failed = [];    // no usable answer from TMDB
+    const vanished = [];  // had a listing; TMDB now definitely says none
+    let done = 0, cursor = 0;
 
     async function worker() {
-        while (cursor < movies.length) {
-            const m = movies[cursor++];
-            const payload = await fetchProviders(m.id);
-            const entry = buildEntry(payload);
-            if (entry) { out[m.id] = entry; withData++; }
+        // Once over the limit nothing will be written, so stop asking.
+        while (cursor < ids.length && failed.length <= maxFailed) {
+            const id = ids[cursor++];
+            const result = await fetchProviders(id);
+            if (!result.ok) {
+                failed.push(id);
+                if (previous[id]) out[id] = previous[id];
+            } else {
+                const entry = buildEntry(result.payload);
+                if (entry) out[id] = entry;
+                else if (previous[id]) vanished.push(id);
+            }
             done++;
-            if (done % 250 === 0) console.log(`  ${done}/${movies.length} (${withData} with US data)`);
+            if (done % 250 === 0) console.log(`  ${done}/${ids.length} (${failed.length} failed)`);
         }
     }
 
@@ -148,21 +203,32 @@ async function main() {
     for (let w = 0; w < CONCURRENCY; w++) workers.push(worker());
     await Promise.all(workers);
 
-    // Safety: if nothing came back, the credential was almost certainly rejected.
-    // Fail loudly and DON'T overwrite the existing file with an empty one.
-    if (withData === 0) {
-        console.error(`\nERROR: 0 of ${movies.length} movies returned US data.`);
-        console.error('The TMDB credential was rejected or unreachable (see "First TMDB error" above).');
-        console.error('Check the TMDB_KEY secret. Not writing an empty file — keeping the last good data.');
-        process.exit(1);
+    if (failed.length > maxFailed) {
+        stop(`${failed.length} of the ${done} lookups made failed (limit ${maxFailed}). `
+            + 'See "First TMDB error" above; if it says 401, check the TMDB_KEY secret.');
     }
+    const maxVanished = Math.floor(Object.keys(previous).length * MAX_VANISHED_SHARE);
+    if (vanished.length > maxVanished) {
+        stop(`${vanished.length} listings vanished at once (limit ${maxVanished}), which looks like a TMDB fault.`);
+    }
+    const total = Object.keys(out).length;
+    if (total === 0) stop(`0 of ${ids.length} movies returned ${REGION} data.`);
 
     // Stable numeric key order so daily diffs stay small and readable.
     const sorted = {};
     Object.keys(out).map(Number).sort((a, b) => a - b).forEach(k => { sorted[k] = out[k]; });
 
-    fs.writeFileSync(OUT_FILE, JSON.stringify(sorted));
-    console.log(`Wrote ${OUT_FILE}: ${withData}/${movies.length} movies have US listings.`);
+    // Write to a side file, then swap it in, so an interrupted run can't leave half a file.
+    const tmp = OUT_FILE + '.tmp';
+    fs.writeFileSync(tmp, JSON.stringify(sorted));
+    fs.renameSync(tmp, OUT_FILE);
+
+    if (failed.length) {
+        const kept = failed.filter(id => previous[id]).length;
+        console.log(`::warning::${failed.length} lookups failed; kept the earlier listing for ${kept} of them. Movie ids: ${failed.slice(0, 50).join(', ')}`);
+    }
+    if (vanished.length) console.log(`Removed ${vanished.length} listings TMDB no longer has: ${vanished.join(', ')}`);
+    console.log(`Wrote ${OUT_FILE}: ${total}/${ids.length} movies have US listings.`);
 }
 
 main().catch(err => { console.error('Fatal:', err); process.exit(1); });
