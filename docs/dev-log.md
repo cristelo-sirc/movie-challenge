@@ -2,6 +2,24 @@
 
 Session-by-session record of AI-assisted work, newest first. Moved verbatim from `CLAUDE.md` so that file holds only standing instructions. Add new sessions at the top.
 
+## Session: Poster fits the screen; finish-screen buttons work (Dec 22, 2026) — v3.9.3
+
+- **Bug 1.** `--card-width` depended on screen width, with one step down at 680px tall. On wide but short views the
+  poster pushed the action bar under the tab bar: at 402x682 (iPhone Pro size, Safari toolbars showing) 69px was
+  hidden, most of the buttons themselves. 11 of 28 measured sizes were affected.
+- **Fix 1.** While a card is showing, `.card-stack-container` is a size container and the card is
+  `min(300px, 72vw, 100cqh / 1.5)`, so header, caption and buttons get their space first. Tall screens keep the same
+  poster. Under 620px tall the hint is hidden and the header tightened; under 500px the screen scrolls; the card's
+  Save / Watch / Info row tightens on small posters. Behind `@supports` (needs iOS 16+); older phones are unchanged.
+- **Bug 2.** With no card, the empty `.card-stack` kept its full size above the completion and "no decades" screens and
+  caught taps. All buttons were dead with no decades chosen or everything rated. After finishing chosen decades,
+  Share Results was dead and the other two only partly tappable.
+- **Fix 2.** `.card-stack:empty` takes no height and ignores taps.
+- Cache-bust `?v=46 → ?v=47`; label and `package.json` `3.9.2 → 3.9.3`. CSS only.
+- **Tests.** Layout can't be checked in the JSDOM harness, so `npm test` does not guard this. Checked with Playwright
+  (WebKit and Chromium): 28 screen sizes, Info / Watch / streak / rotation, both empty screens, and landscape. Not
+  tested on a real iPhone.
+
 ## Session: iPhone tip and backup reminder moved off the buttons (Dec 22, 2026) — v3.9.2
 
 From the Nov 16 review list (tip shown on top of the intro, naming a menu that is gone).

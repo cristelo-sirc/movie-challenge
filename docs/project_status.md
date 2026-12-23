@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Phase** | Live — maintenance & polish |
-| **Version** | v3.9.2 |
+| **Version** | v3.9.3 |
 | **Updated** | December 22, 2026 |
 | **One-liner** | Local-first movie review app (Poster Journal) covering **4,719 films, 1980–2025**. Live on GitHub Pages; recent work has been a post-audit performance/correctness pass and UI polish. |
 | **TMDB Key** | Local scripts read `.tmdb_key` (gitignored). CI streaming refresh reads the repo secret `TMDB_KEY`. |
@@ -87,6 +87,10 @@ Full audit: [`docs/archive/AUDIT-REPORT-2026-06-26.txt`](archive/AUDIT-REPORT-20
 
 <details>
 <summary><strong>📝 Changelog</strong></summary>
+
+### Dec 22, 2026 — v3.9.3
+- The poster now sizes itself to the space available, so Seen / Undo / Haven't Seen and their labels are no longer hidden behind the tab bar. Very short views (a phone on its side) scroll to the buttons.
+- The buttons on the "no decades selected" and "complete" screens respond to taps again; the empty poster area was covering them.
 
 ### Dec 22, 2026 — v3.9.2
 - The iPhone tip for new visitors and the "Backup your progress?" reminder now appear at the top of the screen, so they no longer cover Seen / Haven't Seen.
