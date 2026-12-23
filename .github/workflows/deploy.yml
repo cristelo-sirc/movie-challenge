@@ -1,9 +1,13 @@
 name: Deploy static content to Pages
 
+# Publishes the site. Runs on every push to main, by hand from the Actions tab,
+# and at the end of each daily streaming refresh (which calls this file, because
+# GitHub does not start a push run for commits made by its own robot).
 on:
   push:
     branches: ["main"]
   workflow_dispatch:
+  workflow_call:
 
 permissions:
   contents: read
@@ -15,14 +19,15 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  deploy:
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+  build:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          # Newest commit on the branch. The default is the commit the run
+          # started from, which would miss the listings the refresh just saved.
+          ref: ${{ github.ref }}
       - name: Setup Pages
         uses: actions/configure-pages@v5
       - name: Upload artifact
@@ -30,6 +35,16 @@ jobs:
         with:
           # Upload entire repository
           path: '.'
+
+  deploy:
+    needs: build
+    # A test run on another branch packages the site but never publishes it.
+    if: github.ref == 'refs/heads/main'
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4

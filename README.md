@@ -51,8 +51,8 @@ The interface shifts a single accent color and a soft ambient glow as you move t
 ## 🚀 Deployment
 Hosted on **GitHub Pages**.
 *   **Live URL:** [https://cristelo-sirc.github.io/movie-challenge/](https://cristelo-sirc.github.io/movie-challenge/)
-*   **Deploy:** Pushing to `main` triggers `.github/workflows/deploy.yml` (static deploy).
-*   **Streaming refresh:** a separate daily Action (`.github/workflows/refresh-streaming.yml`) re-bakes US watch-provider data into `data/streaming-us.json`, using the repo secret `TMDB_KEY`.
+*   **Deploy:** Pushing to `main` triggers `.github/workflows/deploy.yml` (static deploy). The daily streaming refresh runs the same file when it finishes.
+*   **Streaming refresh:** a separate daily Action (`.github/workflows/refresh-streaming.yml`) re-bakes US watch-provider data into `data/streaming-us.json`, using the repo secret `TMDB_KEY`, then publishes the site. If the refresh fails, nothing is published.
 
 ## 💻 Run Locally
 This is a static app — no build step. Since v2.1 the movie data loads over HTTP (decade chunks), so you need a local web server:
