@@ -18,7 +18,8 @@ Closes the June audit item "Streaming refresh safety". No app file changed; app 
   guard counts movies losing every listing, not one category (such as Subscription) going missing across many movies.
 - **Tests.** New `test/refresh.js` (27 checks, part of `npm test`) runs the real script against a local stand-in for
   TMDB. The old script fails 15 of them. Full-size replays on Node 20: today's data came out byte-identical, and a
-  Jul 16 replay kept all 24 films. Not yet run against the real TMDB service.
+  Jul 16 replay kept all 24 films. Before merging, the workflow ran on the branch against the real TMDB service: 4,719
+  lookups, 0 failed, 4,475 listings saved, none lost.
 
 ## Session: Git playbook moved out of CLAUDE.md (Dec 22, 2026) — docs only
 
